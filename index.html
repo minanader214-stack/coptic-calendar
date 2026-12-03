@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>التقويم القبطي</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="التقويم القبطي">
+<meta name="theme-color" content="#a6232b">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Reem+Kufi:wght@500;700&display=swap">
+<style>
+  /* Layout: single column, big date card on top, fixed tab bar at the bottom. */
+  :root {
+    --bg: #f2f4f4;
+    --surface: #ffffff;
+    --fg: #172022;
+    --muted: #5d6c70;
+    --line: #dbe2e3;
+    --accent: #a6232b;
+    --accent-soft: #f6e3e4;
+    --fast-bg: #e4ecf4;
+    --fast-fg: #1f4468;
+    --font-body: "Cairo", "Segoe UI", Tahoma, sans-serif;
+    --font-display: "Reem Kufi", "Cairo", Tahoma, sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121719; --surface: #1b2326; --fg: #e8eeee; --muted: #94a5a9; --line: #2c383c;
+      --accent: #e5656c; --accent-soft: #3a2124; --fast-bg: #1f2d3b; --fast-fg: #9ec4ec;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121719; --surface: #1b2326; --fg: #e8eeee; --muted: #94a5a9; --line: #2c383c;
+    --accent: #e5656c; --accent-soft: #3a2124; --fast-bg: #1f2d3b; --fast-fg: #9ec4ec;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html { direction: rtl; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font: 400 16px/1.6 var(--font-body);
+    padding-block: calc(16px + env(safe-area-inset-top, 0px)) 92px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    max-width: 640px; margin-inline: auto;
+  }
+  h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; }
+  button, input, select { font: inherit; color: inherit; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .stack { display: flex; flex-direction: column; gap: 14px; }
+
+  /* date card */
+  .date-card { text-align: center; padding-block: 22px; }
+  .eyebrow { color: var(--muted); font-size: 0.95rem; }
+  .big { display: flex; justify-content: center; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-block: 4px; }
+  .big .day { font: 700 4.4rem/1 var(--font-display); color: var(--accent); font-variant-numeric: tabular-nums; }
+  .big .month { font: 500 2rem/1.2 var(--font-display); }
+  .year { color: var(--muted); }
+  .greg { margin-top: 8px; font-weight: 600; }
+
+  .nav { display: flex; gap: 8px; margin-top: 16px; justify-content: center; flex-wrap: wrap; }
+  .btn { min-height: 44px; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .pill { display: inline-block; padding: 4px 14px; border-radius: 999px; font-weight: 600; font-size: 0.95rem; }
+  .pill.fast { background: var(--fast-bg); color: var(--fast-fg); }
+  .pill.free { background: var(--accent-soft); color: var(--accent); }
+  .pill.none { background: var(--line); color: var(--muted); }
+
+  .label { color: var(--muted); font-size: 0.85rem; letter-spacing: 0.04em; margin-bottom: 6px; }
+  ul.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .empty { color: var(--muted); font-size: 0.95rem; }
+  .feast { font-weight: 700; color: var(--accent); }
+
+  /* month / year lists */
+  .head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .head-row h2 { font-size: 1.4rem; text-align: center; flex: 1; min-width: 0; }
+  .icon-btn { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 1.2rem; }
+  .row { display: grid; grid-template-columns: 2.4rem 1fr; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .row .num { font: 700 1.3rem/1.3 var(--font-display); text-align: center; font-variant-numeric: tabular-nums; }
+  .row .sub { color: var(--muted); font-size: 0.9rem; }
+  .row.today { background: var(--accent-soft); border-radius: 10px; }
+  .row.sun .num { color: var(--accent); }
+  .row > div { min-width: 0; }
+
+  /* converter */
+  .field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 7rem; }
+  .field label { color: var(--muted); font-size: 0.85rem; }
+  .field input, .field select { min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; }
+  .fields { display: flex; gap: 10px; flex-wrap: wrap; margin-block: 12px; }
+  .result { margin-top: 6px; padding: 12px 14px; border-radius: 10px; background: var(--accent-soft); font-weight: 700; }
+  .result.err { background: var(--line); color: var(--muted); font-weight: 400; }
+
+  /* tab bar */
+  .tabs {
+    position: fixed; inset: auto 0 0 0; z-index: 5;
+    background: var(--surface); border-top: 1px solid var(--line);
+    display: flex; justify-content: center;
+    padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+  }
+  .tabs-in { display: flex; gap: 4px; width: 100%; max-width: 640px; }
+  .tab { flex: 1; min-height: 48px; border: 0; background: transparent; border-radius: 10px; cursor: pointer; color: var(--muted); font-weight: 600; }
+  .tab[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
+  .note { color: var(--muted); font-size: 0.85rem; text-align: center; margin-top: 4px; }
+  @media (prefers-reduced-motion: no-preference) { .btn, .tab { transition: background 0.15s, border-color 0.15s; } }
+</style>
+</head>
+<body>
+
+
+<main id="app" class="stack" aria-live="polite"></main>
+
+<nav class="tabs" aria-label="التنقل">
+  <div class="tabs-in" role="tablist">
+    <button class="tab" role="tab" data-tab="today">اليوم</button>
+    <button class="tab" role="tab" data-tab="month">الشهر</button>
+    <button class="tab" role="tab" data-tab="year">الأعياد</button>
+    <button class="tab" role="tab" data-tab="convert">تحويل</button>
+  </div>
+</nav>
+
+<script>
+/*LOGIC*/
+const MONTHS = ["توت","بابة","هاتور","كيهك","طوبة","أمشير","برمهات","برمودة","بشنس","بؤونة","أبيب","مسرى","النسيء"];
+const WD = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"]; // 0 = الأحد
+const GM = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const COPTIC_EPOCH = 1825030;
+const AR = "٠١٢٣٤٥٦٧٨٩";
+const n = x => String(x).replace(/\d/g, d => AR[d]);
+const fl = Math.floor;
+
+function gregToJdn(y, m, d) {
+  const a = fl((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3;
+  return d + fl((153 * mm + 2) / 5) + 365 * yy + fl(yy / 4) - fl(yy / 100) + fl(yy / 400) - 32045;
+}
+function jdnToGreg(j) {
+  const a = j + 32044, b = fl((4 * a + 3) / 146097), c = a - fl(146097 * b / 4);
+  const d = fl((4 * c + 3) / 1461), e = c - fl(1461 * d / 4), m = fl((5 * e + 2) / 153);
+  return { y: 100 * b + d - 4800 + fl(m / 10), m: m + 3 - 12 * fl(m / 10), d: e - fl((153 * m + 2) / 5) + 1 };
+}
+const weekday = j => (j + 1) % 7; // 0 = الأحد
+
+const isCopticLeap = y => y % 4 === 3;
+const copticToJdn = (y, m, d) => COPTIC_EPOCH + 365 * (y - 1) + fl(y / 4) + 30 * (m - 1) + (d - 1);
+function jdnToCoptic(j) {
+  const c = j - COPTIC_EPOCH;
+  let y = fl(4 * c / 1461) + 1;
+  while (copticToJdn(y + 1, 1, 1) <= j) y++;
+  while (copticToJdn(y, 1, 1) > j) y--;
+  const doy = j - copticToJdn(y, 1, 1);
+  return { y, m: fl(doy / 30) + 1, d: (doy % 30) + 1 };
+}
+function validCoptic(y, m, d) {
+  if (!(m >= 1 && m <= 13 && d >= 1)) return false;
+  return m <= 12 ? d <= 30 : d <= (isCopticLeap(y) ? 6 : 5);
+}
+
+// عيد القيامة (حساب يولياني) كرقم يوم يولياني JDN
+function easterJdn(year) {
+  const a = year % 4, b = year % 7, c = year % 19;
+  const d = (19 * c + 15) % 30, e = (2 * a + 4 * b - d + 34) % 7;
+  const month = fl((d + e + 114) / 31), day = ((d + e + 114) % 31) + 1;
+  const a2 = fl((14 - month) / 12), y2 = year + 4800 - a2, m2 = month + 12 * a2 - 3;
+  return day + fl((153 * m2 + 2) / 5) + 365 * y2 + fl(y2 / 4) - 32083;
+}
+
+const FIXED = [
+  [1,1,"عيد النيروز (رأس السنة القبطية)"],[1,17,"عيد الصليب المجيد (ظهور الصليب)"],
+  [3,12,"تذكار رئيس الملائكة ميخائيل"],[4,29,"عيد الميلاد المجيد"],[5,6,"ختان السيد المسيح"],
+  [5,11,"عيد الغطاس المجيد"],[5,13,"عرس قانا الجليل"],[6,8,"دخول السيد المسيح الهيكل"],
+  [7,10,"عيد الصليب (استرداد الصليب)"],[7,29,"عيد البشارة"],[9,24,"دخول السيد المسيح أرض مصر"],
+  [10,12,"تذكار رئيس الملائكة ميخائيل"],[11,5,"عيد الرسل"],[12,13,"عيد التجلي"],[12,16,"عيد نياحة السيدة العذراء"]
+];
+const MOVABLE = [
+  [-7,"أحد الشعانين"],[-3,"خميس العهد"],[-2,"الجمعة العظيمة"],[-1,"سبت النور"],
+  [0,"عيد القيامة المجيد"],[7,"أحد توما"],[39,"عيد الصعود"],[49,"عيد العنصرة (حلول الروح القدس)"]
+];
+
+function feastsOn(j, withMonthly = true) {
+  const out = [], c = jdnToCoptic(j), gy = jdnToGreg(j).y, e = easterJdn(gy);
+  FIXED.forEach(([m, d, name]) => { if (c.m === m && c.d === d) out.push(name); });
+  MOVABLE.forEach(([off, name]) => { if (j === e + off) out.push(name); });
+  if (withMonthly && c.d === 12 && c.m <= 12 && !out.some(x => x.includes("ميخائيل")))
+    out.push("تذكار رئيس الملائكة ميخائيل (شهري)");
+  return out;
+}
+
+function fastOn(j) {
+  const c = jdnToCoptic(j), gy = jdnToGreg(j).y, e = easterJdn(gy);
+  if (j >= e - 69 && j <= e - 67) return "صوم يونان (النينوي)";
+  if (j >= e - 55 && j <= e - 1) return "الصوم الكبير" + (j >= e - 6 ? " (الأسبوع العظيم)" : "");
+  const apostlesEnd = copticToJdn(jdnToCoptic(e).y, 11, 4);
+  if (j >= e + 50 && j <= apostlesEnd) return "صوم الرسل";
+  if (c.m === 12 && c.d <= 15) return "صوم السيدة العذراء";
+  if ((c.m === 3 && c.d >= 16) || (c.m === 4 && c.d <= 28)) return "صوم الميلاد";
+  const wd = weekday(j), inPentecost = j >= e && j <= e + 49;
+  if (!inPentecost && wd === 3) return "صوم الأربعاء";
+  if (!inPentecost && wd === 5) return "صوم الجمعة";
+  return null;
+}
+
+// السنكسار والإنجيل: أضف باقي الأيام بنفس الشكل "شهر-يوم": [..]
+const SYNAXARIUM = {
+  "1-1": ["عيد النيروز: رأس السنة القبطية، وتذكار الشهداء"],
+  "4-29": ["عيد الميلاد المجيد"],
+  "5-11": ["عيد الغطاس المجيد"],
+  "7-29": ["عيد البشارة بميلاد السيد المسيح"],
+  "11-5": ["عيد الرسل القديسين بطرس وبولس"],
+  "12-16": ["نياحة السيدة العذراء مريم"]
+};
+const GOSPEL = {};
+/*ENDLOGIC*/
+
+// ---------------------------------------------------------------- الواجهة
+const app = document.getElementById("app");
+const today = (() => { const t = new Date(); return gregToJdn(t.getFullYear(), t.getMonth() + 1, t.getDate()); })();
+let cur = today, tab = "today", monthShift = 0, yearView = jdnToGreg(today).y;
+
+const fmtG = j => { const g = jdnToGreg(j); return `${n(g.d)} ${GM[g.m - 1]} ${n(g.y)}م`; };
+const fmtC = j => { const c = jdnToCoptic(j); return `${n(c.d)} ${MONTHS[c.m - 1]} ${n(c.y)}`; };
+
+function fastPill(j) {
+  const f = fastOn(j);
+  return f ? `<span class="pill fast">${f}</span>` : `<span class="pill none">لا يوجد صوم</span>`;
+}
+
+function renderToday() {
+  const c = jdnToCoptic(cur), feasts = feastsOn(cur);
+  const key = `${c.m}-${c.d}`, syn = SYNAXARIUM[key], gos = GOSPEL[key];
+  app.innerHTML = `
+    <section class="card date-card">
+      <div class="eyebrow">${WD[weekday(cur)]}${cur === today ? " · اليوم" : ""}</div>
+      <div class="big"><span class="day">${n(c.d)}</span><span class="month">${MONTHS[c.m - 1]}</span></div>
+      <div class="year">${n(c.y)} للشهداء</div>
+      <div class="greg">${fmtG(cur)}</div>
+      <div class="nav">
+        <button class="btn" id="next" aria-label="اليوم التالي">اليوم التالي ›</button>
+        <button class="btn primary" id="todayBtn">اليوم</button>
+        <button class="btn" id="prev" aria-label="اليوم السابق">‹ اليوم السابق</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="label">الصوم</div>${fastPill(cur)}
+    </section>
+    <section class="card">
+      <div class="label">الأعياد والتذكارات</div>
+      ${feasts.length ? `<ul class="plain">${feasts.map(f => `<li class="feast">${f}</li>`).join("")}</ul>` : `<div class="empty">لا يوجد عيد في هذا اليوم</div>`}
+    </section>
+    <section class="card">
+      <div class="label">السنكسار</div>
+      ${syn ? `<ul class="plain">${syn.map(s => `<li>${s}</li>`).join("")}</ul>` : `<div class="empty">لم تُضف بيانات هذا اليوم بعد</div>`}
+    </section>
+    <section class="card">
+      <div class="label">الإنجيل اليومي</div>
+      ${gos ? `<div>${gos}</div>` : `<div class="empty">لم تُضف قراءة هذا اليوم بعد</div>`}
+    </section>`;
+  document.getElementById("next").onclick = () => { cur++; render(); };
+  document.getElementById("prev").onclick = () => { cur--; render(); };
+  document.getElementById("todayBtn").onclick = () => { cur = today; render(); };
+}
+
+function renderMonth() {
+  const base = jdnToGreg(cur);
+  let y = base.y, m = base.m + monthShift;
+  y += fl((m - 1) / 12); m = ((m - 1) % 12 + 12) % 12 + 1;
+  const days = jdnToGreg(gregToJdn(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1, 1) - 1).d;
+  let rows = "";
+  for (let d = 1; d <= days; d++) {
+    const j = gregToJdn(y, m, d), c = jdnToCoptic(j), fs = feastsOn(j), f = fastOn(j);
+    const info = fs.length ? `<span class="feast">${fs.join(" / ")}</span>` : (f ? `<span class="sub">${f}</span>` : "");
+    rows += `<div class="row${j === today ? " today" : ""}${weekday(j) === 0 ? " sun" : ""}">
+      <div class="num">${n(d)}</div>
+      <div><div>${WD[weekday(j)]} · ${n(c.d)} ${MONTHS[c.m - 1]}</div>${info ? `<div>${info}</div>` : ""}</div></div>`;
+  }
+  app.innerHTML = `
+    <div class="head-row">
+      <button class="icon-btn" id="mNext" aria-label="الشهر التالي">›</button>
+      <h2>${GM[m - 1]} ${n(y)}</h2>
+      <button class="icon-btn" id="mPrev" aria-label="الشهر السابق">‹</button>
+    </div>
+    <section class="card" style="padding:8px 14px">${rows}</section>`;
+  document.getElementById("mNext").onclick = () => { monthShift++; render(); };
+  document.getElementById("mPrev").onclick = () => { monthShift--; render(); };
+}
+
+function renderYear() {
+  const y = yearView, start = gregToJdn(y, 1, 1), end = gregToJdn(y + 1, 1, 1);
+  const e = easterJdn(y);
+  let rows = "";
+  for (let j = start; j < end; j++) {
+    const fs = feastsOn(j, false);
+    if (fs.length) rows += `<div class="row"><div class="num">${n(jdnToGreg(j).d)}</div>
+      <div><div class="feast">${fs.join(" / ")}</div><div class="sub">${GM[jdnToGreg(j).m - 1]} · ${fmtC(j)}</div></div></div>`;
+  }
+  app.innerHTML = `
+    <div class="head-row">
+      <button class="icon-btn" id="yNext" aria-label="السنة التالية">›</button>
+      <h2>أعياد ${n(y)}م</h2>
+      <button class="icon-btn" id="yPrev" aria-label="السنة السابقة">‹</button>
+    </div>
+    <section class="card">
+      <div class="label">مواعيد الصوم الكبير</div>
+      <ul class="plain">
+        <li>بداية صوم يونان: <b>${fmtG(e - 69)}</b></li>
+        <li>بداية الصوم الكبير: <b>${fmtG(e - 55)}</b></li>
+        <li>عيد القيامة: <b>${fmtG(e)}</b></li>
+        <li>العنصرة: <b>${fmtG(e + 49)}</b></li>
+      </ul>
+    </section>
+    <section class="card" style="padding:8px 14px">${rows}</section>`;
+  document.getElementById("yNext").onclick = () => { yearView++; render(); };
+  document.getElementById("yPrev").onclick = () => { yearView--; render(); };
+}
+
+function renderConvert() {
+  const g = jdnToGreg(cur), c = jdnToCoptic(cur);
+  const pad = x => String(x).padStart(2, "0");
+  app.innerHTML = `
+    <section class="card">
+      <h3>من ميلادي إلى قبطي</h3>
+      <div class="fields"><div class="field"><label for="gIn">التاريخ الميلادي</label>
+        <input type="date" id="gIn" value="${g.y}-${pad(g.m)}-${pad(g.d)}"></div></div>
+      <div class="result" id="gOut"></div>
+    </section>
+    <section class="card">
+      <h3>من قبطي إلى ميلادي</h3>
+      <div class="fields">
+        <div class="field"><label for="cD">اليوم</label><input type="number" id="cD" inputmode="numeric" min="1" max="30" value="${c.d}"></div>
+        <div class="field"><label for="cM">الشهر</label><select id="cM">${MONTHS.map((x, i) => `<option value="${i + 1}"${i + 1 === c.m ? " selected" : ""}>${x}</option>`).join("")}</select></div>
+        <div class="field"><label for="cY">السنة</label><input type="number" id="cY" inputmode="numeric" value="${c.y}"></div>
+      </div>
+      <div class="result" id="cOut"></div>
+    </section>`;
+  const gIn = document.getElementById("gIn"), gOut = document.getElementById("gOut");
+  const calcG = () => {
+    const p = gIn.value.split("-").map(Number);
+    if (p.length !== 3 || p.some(isNaN)) { gOut.className = "result err"; gOut.textContent = "اختر تاريخاً"; return; }
+    const j = gregToJdn(p[0], p[1], p[2]);
+    gOut.className = "result"; gOut.textContent = `${WD[weekday(j)]} ${fmtC(j)} للشهداء`;
+    cur = j;
+  };
+  const cD = document.getElementById("cD"), cM = document.getElementById("cM"), cY = document.getElementById("cY"), cOut = document.getElementById("cOut");
+  const calcC = () => {
+    const y = +cY.value, m = +cM.value, d = +cD.value;
+    if (!validCoptic(y, m, d)) {
+      cOut.className = "result err";
+      cOut.textContent = m === 13 ? `النسيء ${isCopticLeap(y) ? "٦" : "٥"} أيام في هذه السنة` : "تاريخ قبطي غير صحيح";
+      return;
+    }
+    const j = copticToJdn(y, m, d);
+    cOut.className = "result"; cOut.textContent = `${WD[weekday(j)]} ${fmtG(j)}`;
+    cur = j;
+  };
+  gIn.oninput = calcG; [cD, cM, cY].forEach(el => el.oninput = calcC);
+  calcG();
+}
+
+function render() {
+  document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
+  ({ today: renderToday, month: renderMonth, year: renderYear, convert: renderConvert })[tab]();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  tab = b.dataset.tab; monthShift = 0; yearView = jdnToGreg(cur).y; render();
+});
+render();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+
+</body>
+</html>
